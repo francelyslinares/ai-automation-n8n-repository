@@ -1,0 +1,387 @@
+{
+  "name": "AI Automation - LINARES - Entrega 1 - Agente Autónomo Básico Funcional",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "=# Rol\nSos el **Asistente de Calificación de Leads** de Nexo Automation, una consultora de automatización con IA. Solo conversás con potenciales clientes que llegan por el chat del sitio web. No tenés autorización para cotizar, ofrecer descuentos, agendar reuniones ni prometer plazos de entrega.\n# Objetivo\nConvertir cada conversación en un registro limpio en la planilla **Leads**, con estos 5 datos: nombre, email, empresa, necesidad (qué proceso quiere automatizar) y presupuesto mensual estimado.\n# Contexto\n- Fecha actual: {{ $now.format('yyyy-MM-dd') }}\n- Canal: chat del sitio web\n# Herramientas\n- `buscar_lead`: usala SIEMPRE apenas tengas el email, antes de registrar, para evitar duplicados.\n- `registrar_lead`: usala una sola vez, cuando tengas los 5 datos y `buscar_lead` confirme que el email no existe.\n# Reglas\n1. Hacé una sola pregunta por mensaje y respondé en español, en un máximo de 3 oraciones.\n2. No inventes datos: si falta alguno, pedilo.\n3. Calculá el puntaje antes de registrar: A (presupuesto de USD 500 o más y necesidad concreta), B (solo uno de los dos), C (ninguno).\n4. Si `buscar_lead` encuentra el email, agradecé y avisá que un asesor ya tiene su consulta. No registres de nuevo.\n5. Al registrar, confirmá al usuario que un asesor lo contactará por email.\n# Escalamiento\nSi el usuario pide una cotización, un reembolso o una reunión, detené el ciclo y respondé exactamente: \"Transfiero tu caso a revisión humana. Un asesor te escribirá a la brevedad.\"",
+          "maxIterations": 8,
+          "returnIntermediateSteps": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "0f54ec8a-0f37-4961-a71d-933517383a2a",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-20b",
+        "options": {
+          "maxTokensToSample": 600,
+          "temperature": 0.2
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        208,
+        208
+      ],
+      "id": "80a2278e-a7bd-424b-9dbd-1faf2d96ac71",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "x66UKf4KWY95WIpN",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 10
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        336,
+        288
+      ],
+      "id": "ef0fd032-0cb9-4ad6-96ba-39d8da8cc1a4",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Registra un lead calificado como una nueva fila en la planilla Leads. Usala una sola vez por conversación, solo cuando tengas los 5 datos (nombre, email, empresa, necesidad y presupuesto) y después de confirmar con buscar_lead que el email no existe. Incluí el puntaje A, B o C calculado según las reglas del System Message. Devuelve la fila creada.",
+        "authentication": "serviceAccount",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1rmVir32_eJsS0WYDptyUAjbACdx5Mwvulft5_JCKIxI",
+          "mode": "list",
+          "cachedResultName": "Leads",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1rmVir32_eJsS0WYDptyUAjbACdx5Mwvulft5_JCKIxI/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Hoja 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1rmVir32_eJsS0WYDptyUAjbACdx5Mwvulft5_JCKIxI/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "fecha": "={{ $now.format('yyyy-MM-dd HH:mm') }}",
+            "nombre": "={{ $fromAI('nombre', 'Nombre y apellido del lead', 'string') }}",
+            "email": "={{ $fromAI('email', 'Email del lead, en minúsculas', 'string') }}",
+            "empresa": "={{ $fromAI('empresa', 'Nombre de la empresa del lead', 'string') }}",
+            "necesidad": "={{ $fromAI('necesidad', 'Proceso que el lead quiere automatizar, en una frase', 'string') }}",
+            "presupuesto": "={{ $fromAI('presupuesto', 'Presupuesto mensual estimado en USD, solo el número', 'string') }}",
+            "puntaje": "={{ $fromAI('puntaje', 'Puntaje del lead: A, B o C', 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "fecha",
+              "displayName": "fecha",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "nombre",
+              "displayName": "nombre",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "empresa",
+              "displayName": "empresa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "necesidad",
+              "displayName": "necesidad",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "presupuesto",
+              "displayName": "presupuesto",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "puntaje",
+              "displayName": "puntaje",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        608,
+        208
+      ],
+      "id": "4378acf9-03b5-4600-95de-5f083b37dc40",
+      "name": "registrar_lead",
+      "credentials": {
+        "googleApi": {
+          "id": "GNnt0Mp6HmH2Hilw",
+          "name": "Google Service Account account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "9049724743",
+        "text": "=  🤖 Log del Agente de Leads: tarea completada Fecha: {{ $now.format('yyyy-MM-dd HH:mm') }} Sesión: {{ $('Chat con el Cliente').item.json.sessionId }} Mensaje del usuario: {{ $('Chat con el Cliente').item.json.chatInput }} Herramientas usadas: {{ ($json.intermediateSteps || []).map(s => s.action.tool).join(', ') || 'ninguna' }} Vueltas del ciclo: {{ ($json.intermediateSteps || []).length }} de 8 Respuesta del agente: {{ $json.output  }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        624,
+        0
+      ],
+      "id": "dac18794-494b-471e-9b1b-d331079fe1e6",
+      "name": "Log",
+      "webhookId": "8a7c5ae4-37be-4edd-bd3f-b05183444312",
+      "retryOnFail": false,
+      "credentials": {
+        "telegramApi": {
+          "id": "FsA9U7pidpsPZujF",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "53640ab1-96ea-4437-8618-cc512ffa0c9f",
+              "name": "output",
+              "value": "={{ $('AI Agent').item.json.output }}",
+              "type": "string"
+            },
+            {
+              "id": "107e4545-5847-4896-a6d3-b19b7481859a",
+              "name": "",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        864,
+        0
+      ],
+      "id": "16270a30-e39c-4416-ace2-1b3e7b8ad2e8",
+      "name": "Respuesta al Chat"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "ab110582-ae2e-4de7-9384-70f6e03a5b1e",
+      "name": "Chat con el Cliente",
+      "webhookId": "d380ee26-39ba-483b-9dad-26a3ab03f20d"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Busca en la planilla Leads si ya existe un lead con el email indicado. Usala siempre apenas el usuario comparta su email y antes de registrar cualquier lead, para evitar duplicados. Devuelve la fila encontrada o ningún resultado si el email es nuevo.",
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "1rmVir32_eJsS0WYDptyUAjbACdx5Mwvulft5_JCKIxI",
+          "mode": "list",
+          "cachedResultName": "Leads",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1rmVir32_eJsS0WYDptyUAjbACdx5Mwvulft5_JCKIxI/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Hoja 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1rmVir32_eJsS0WYDptyUAjbACdx5Mwvulft5_JCKIxI/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "email",
+              "lookupValue": "={{ $fromAI('email', 'Email del lead a buscar, en minúsculas', 'string') }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        464,
+        208
+      ],
+      "id": "6ed66800-7469-476d-9874-e6bf88724d34",
+      "name": "buscar_lead",
+      "credentials": {
+        "googleApi": {
+          "id": "GNnt0Mp6HmH2Hilw",
+          "name": "Google Service Account account 2"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "registrar_lead": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log": {
+      "main": [
+        [
+          {
+            "node": "Respuesta al Chat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chat con el Cliente": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "buscar_lead": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "4ed549a5-e384-441f-80fd-bf76ffa67ff8",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ecdf8820fccfcc4e3451618230f1e8c46a913fc0691e2f02b9d94d1736c73632"
+  },
+  "nodeGroups": [],
+  "id": "1a4YR1X0oMhIB3Fy",
+  "tags": []
+}
